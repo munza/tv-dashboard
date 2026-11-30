@@ -1,0 +1,13 @@
+# Example settings for the TV dashboard. Copy to config.yaml (git-ignored)
+# and change it, or point TV_DASHBOARD_CONFIG at a file elsewhere. The server
+# re-reads the file when it changes.
+
+clock:
+  # The big time.
+  local:
+    label: London
+    timeZone: Europe/London
+  # The small second time zone under it.
+  secondary:
+    label: Tokyo
+    timeZone: Asia/Tokyo

@@ -1,0 +1,117 @@
+/* Hybrid design system: graphite surfaces, warm amber accent,
+   Geist for words, Geist Mono for data. */
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/geist.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/geist-mono.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+}
+
+:root {
+  --bg: #121314;
+  --surface: #1a1b1d;
+  --raised: #212225;
+  --border: #2c2e31;
+  --text: #ededec;
+  --muted: #a1a1a0;
+  --faint: #6f7072;
+  --accent: #e6c58f;
+  --accent-bg: #2a2620;
+  --needs-you: #ef7b6b;
+  --running: #7aa8f0;
+  --done: #8cc8a0;
+
+  --sans: "Geist", system-ui, sans-serif;
+  --mono: "Geist Mono", ui-monospace, monospace;
+  --radius: 12px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-feature-settings: "tnum" 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Laid out at 1920×1080, scaled to the viewport by clock.js. */
+.stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1920px;
+  height: 1080px;
+  padding: 56px 80px;
+  transform-origin: 0 0;
+  transform: scale(var(--scale, 1));
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.label {
+  font-family: var(--mono);
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+.muted { color: var(--muted); }
+
+.badge {
+  font-family: var(--mono);
+  font-size: 14px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.badge[hidden] { display: none; }
+
+/* Clock */
+.clock {
+  width: 600px;
+  height: 262px;
+  padding: 26px 32px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.clock-head {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 16px;
+  letter-spacing: 0.06em;
+}
+.clock-time {
+  font-size: 120px;
+  font-weight: 200;
+  line-height: 0.85;
+  letter-spacing: -0.05em;
+}
+.clock-foot {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.clock-time2 {
+  font-family: var(--mono);
+  font-size: 24px;
+}
+.clock-offset { margin-left: auto; }
