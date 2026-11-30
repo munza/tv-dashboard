@@ -43,12 +43,15 @@
     var now = new Date();
     document.querySelectorAll(".clock").forEach(function (clock) {
       var here = parts(now, clock.dataset.tz);
-      var there = parts(now, clock.dataset.tz2);
-      set(clock, "time", here.time);
-      set(clock, "date", here.date);
-      set(clock, "time2", there.time);
-      set(clock, "day2", there.day).hidden = here.ymd === there.ymd;
-      set(clock, "offset", offsetLabel(there.offset - here.offset));
+      set(clock.querySelector(".clock-head"), "date", here.date);
+      var big = clock.querySelector('.clock-time[data-part="time"]');
+      if (big && big.textContent !== here.time) big.textContent = here.time;
+      clock.querySelectorAll(".clock-zone").forEach(function (zone) {
+        var there = parts(now, zone.dataset.tz);
+        set(zone, "time", there.time);
+        set(zone, "day", there.day).hidden = here.ymd === there.ymd;
+        set(zone, "offset", offsetLabel(there.offset - here.offset));
+      });
     });
     // Next tick just after the next whole second.
     setTimeout(tick, 1000 - (now.getTime() % 1000) + 20);

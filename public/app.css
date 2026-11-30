@@ -24,6 +24,7 @@
   --accent: #e6c58f;
   --accent-bg: #2a2620;
   --needs-you: #ef7b6b;
+  --needs-you-bg: #43231f;
   --running: #7aa8f0;
   --done: #8cc8a0;
 
@@ -52,22 +53,23 @@ html, body {
   left: 0;
   width: 1920px;
   height: 1080px;
-  padding: 56px 80px;
+  padding: 38px 54px;
   transform-origin: 0 0;
   transform: scale(var(--scale, 1));
 }
 
 /* 12 columns × 8 rows; with the stage padding each cell is about
-   125 × 100 px. Widgets fill the cells they span (views/Grid.tsx). */
+   129 × 104 px. Widgets fill the cells they span (views/Grid.tsx). */
 .grid {
   height: 100%;
   display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  grid-template-rows: repeat(8, 1fr);
+  /* minmax(0, …): a widget's content never widens its column. */
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
   gap: 24px;
 }
 .cell { min-width: 0; min-height: 0; display: flex; }
-.cell > * { flex: 1; }
+.cell > * { flex: 1; min-width: 0; }
 
 .panel {
   background: var(--surface);
@@ -113,24 +115,28 @@ html, body {
   line-height: 0.85;
   letter-spacing: -0.05em;
 }
+/* The other zones side by side, each: label and offset, then the time. */
 .clock-foot {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  gap: 24px;
   padding-top: 12px;
   border-top: 1px solid var(--border);
 }
+.clock-zone { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.clock-zone + .clock-zone { padding-left: 24px; border-left: 1px solid var(--border); }
+.clock-zone-head { display: flex; justify-content: space-between; }
+.clock-zone-time { display: flex; align-items: center; gap: 10px; }
 .clock-time2 {
   font-family: var(--mono);
   font-size: 22px;
+  line-height: 1;
 }
-.clock-offset { margin-left: auto; }
 
 .mono { font-family: var(--mono); }
 
 /* Weather summary */
 .weather {
-  padding: 22px 24px 20px;
+  padding: 20px 24px 18px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -138,37 +144,589 @@ html, body {
 .weather-head {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
+}
+.weather-credit {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--faint);
 }
 .weather-main {
-  display: flex;
-  align-items: center;
-  gap: 24px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 28px;
+  row-gap: 8px;
+  align-items: end;
 }
 .weather-temp {
-  font-size: 108px;
+  font-size: 84px;
   font-weight: 200;
   line-height: 0.85;
   letter-spacing: -0.05em;
 }
+.weather-feels { font-size: 16px; }
+.weather-sun {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 16px;
+  white-space: nowrap;
+}
 .weather-side {
+  min-width: 0;
+  align-self: center;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 16px;
-  min-width: 0;
+  gap: 10px;
 }
-.weather-condition {
-  font-size: 22px;
-  color: var(--text);
-}
-.weather-foot {
+.weather-condition { font-size: 24px; line-height: 1; }
+.weather-stats {
+  margin: 0;
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
+  gap: 18px;
+}
+.weather-stats div { display: flex; align-items: baseline; gap: 7px; }
+.weather-stats dt {
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+.weather-stats dd {
+  margin: 0;
+  font-family: var(--mono);
   font-size: 18px;
   white-space: nowrap;
 }
-.weather-sun { margin-left: auto; display: flex; align-items: center; gap: 14px; }
-.weather-side .mono { white-space: pre; }
+.weather-dash { color: var(--faint); margin: 0 4px; }
+.weather-summary {
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 17px;
+  line-height: 1.3;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Departures */
+.departures {
+  padding: 18px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.departures-section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+/* Disruptions take what's left at the foot of the board. */
+.departures-section.disruptions { flex: 1; overflow: hidden; gap: 12px; }
+.departures-section {
+  justify-content: flex-start;
+  gap: 16px;
+}
+.departures-section + .departures-section {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.departures-head {
+  display: flex;
+  justify-content: space-between;
+}
+.departure {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 0;
+  white-space: nowrap;
+}
+.departure-line {
+  flex: none;
+  min-width: 46px;
+  padding: 3px 6px;
+  border-radius: 8px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-size: 18px;
+  text-align: center;
+}
+.departure-line:empty { visibility: hidden; }
+.departure-dest {
+  flex: 1;
+  min-width: 0;
+  font-size: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.departure-track, .departure-mins { flex: none; font-size: 15px; }
+.departure-when {
+  flex: none;
+  position: relative;
+}
+.departure-time { font-size: 24px; }
+/* The delay sits small above the time's right corner, taking no room, so
+   times stay flush right and lined up. */
+.departure-delay {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  margin-bottom: -4px;
+  font-size: 12px;
+  line-height: 1;
+}
+.departure-late { color: var(--needs-you); }
+.departure-early { color: var(--done); }
+.departure-track:empty, .departure-mins:empty { display: none; }
+/* A way with nothing departing (no time) is hidden; when no way has
+   anything, its "No buses" or "No trains" shows once. */
+.departures-section:has(.departure-time:not(:empty)) .departure:has(.departure-time:empty),
+.departure:has(.departure-time:empty) ~ .departure:has(.departure-time:empty) { display: none; }
+
+/* Calendar */
+.calendar {
+  padding: 18px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+}
+.calendar-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.calendar-heading {
+  font-family: var(--mono);
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+.calendar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.calendar-upcoming {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.calendar-event {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  white-space: nowrap;
+}
+/* Times and dates as badges, like the line numbers on the departures
+   board: amber for today, quiet grey for upcoming days. */
+.calendar-when {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-size: 16px;
+  text-align: center;
+  width: 84px; /* fits "All day" */
+}
+/* Upcoming: a day badge (amber like line numbers; outlined on weekends and
+   public holidays) and a date badge (grey). */
+.calendar-weekday, .calendar-date {
+  flex: none;
+  padding: 3px 0;
+  border-radius: 8px;
+  font-size: 16px;
+  text-align: center;
+}
+.calendar-weekday {
+  width: 52px;
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+/* Inset, so the outline doesn't change the badge's size. */
+.calendar-weekday.is-off {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.calendar-date {
+  width: 76px; /* fits "30 DEC" */
+  margin-left: -6px;
+  background: var(--raised);
+  color: var(--muted);
+}
+.calendar-event.is-same .calendar-weekday,
+.calendar-event.is-same .calendar-date { visibility: hidden; }
+.calendar-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 19px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.calendar-event.is-now .calendar-when { background: var(--accent); color: var(--bg); }
+.calendar-empty { margin: 0; font-size: 18px; }
+.calendar-more { margin: 0; }
+
+/* Bins: the prayer panel's layout (.prayer-*), plus the bin icons. Each
+   bin sets --bin, its colour. */
+.bin-paper { --bin: #7aa8f0; }
+.bin-bio { --bin: #8cc8a0; }
+.bin-rest { --bin: #a1a1a0; }
+.bin-plastic { --bin: #f0a35e; }
+.bin-glass { --bin: #8cc8a0; }
+.bin-textile { --bin: #c9a0e0; }
+.bin-other { --bin: #a1a1a0; }
+.bin-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--bin);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bin-icon-big { width: 36px; height: 36px; stroke-width: 1.4; }
+.bins-soon.is-soon { color: var(--accent); }
+.bins-next-label { font-size: 34px; line-height: 1; }
+.bins-next-date { font-size: 15px; color: var(--muted); }
+/* The icon lines up with the name, not the date under it. */
+.bins .prayer-next { align-items: flex-start; }
+/* 2 × 2: the later ones as short lines, name left and date right. */
+.bins-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.bins-cell { display: flex; align-items: center; justify-content: space-between; gap: 10px; white-space: nowrap; }
+/* The bin name leads (bigger, bright); its date sits under it, small and dim. */
+.bins-cell-name { display: flex; align-items: center; gap: 8px; font-size: 16px; line-height: 1; color: var(--text); }
+.bins-cell-date { font-size: 13px; line-height: 1; color: var(--faint); }
+.bins-empty { margin: 16px 0 auto; font-size: 18px; }
+
+/* Disruptions (inside the departures board) */
+.disruption-none { margin: 0; font-size: 17px; color: var(--muted); }
+.disruption-ok { color: var(--done); font-size: 12px; margin-right: 6px; vertical-align: 2px; }
+.disruption {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.disruption-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.disruption-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.disruption-title { font-size: 18px; line-height: 1.25; }
+.disruption-until { flex: none; font-size: 13px; color: var(--muted); }
+.disruption-text, .disruption-advice {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.disruption-advice { color: var(--faint); }
+.disruption-others {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.disruption-other { display: flex; align-items: baseline; gap: 10px; white-space: nowrap; }
+.disruption-dot { flex: none; font-size: 8px; color: var(--faint); vertical-align: 2px; }
+.disruption-other-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Prayer times */
+.prayer {
+  padding: 20px 24px 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.prayer-head { display: flex; justify-content: space-between; align-items: baseline; }
+.prayer-next {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.prayer-next-name { display: flex; flex-direction: column; gap: 6px; }
+.prayer-next-label { font-size: 30px; line-height: 1; }
+.prayer-next-until { font-size: 15px; color: var(--accent); }
+.prayer-next-time {
+  font-size: 64px;
+  font-weight: 200;
+  line-height: 0.85;
+  letter-spacing: -0.04em;
+}
+.prayer-row {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.prayer-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.prayer-cell-name { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; color: var(--faint); }
+.prayer-cell-time { font-size: 16px; color: var(--text); }
+.prayer-cell.is-passed .prayer-cell-time { color: var(--faint); }
+.prayer-cell.is-next .prayer-cell-name, .prayer-cell.is-next .prayer-cell-time { color: var(--accent); }
+.prayer-empty { margin: 0; font-size: 18px; }
+
+/* Weather icons */
+.wx-icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.weather-condition { display: flex; align-items: center; gap: 10px; }
+/* Every condition icon is in the markup; data-kind on the panel shows one. */
+.wx-cond { display: none; width: 26px; height: 26px; color: var(--accent); stroke-width: 1.6; }
+.weather[data-kind="sun"] .wx-sun, .weather[data-kind="moon"] .wx-moon,
+.weather[data-kind="partly"] .wx-partly, .weather[data-kind="cloud"] .wx-cloud,
+.weather[data-kind="fog"] .wx-fog, .weather[data-kind="rain"] .wx-rain,
+.weather[data-kind="thunder"] .wx-thunder, .weather[data-kind="snow"] .wx-snow { display: block; }
+.weather[data-kind="rain"] .wx-cond, .weather[data-kind="snow"] .wx-cond { color: var(--running); }
+.weather[data-kind="cloud"] .wx-cond, .weather[data-kind="fog"] .wx-cond { color: var(--muted); }
+.wx-small { width: 15px; height: 15px; color: var(--faint); }
+.wx-drop { width: 17px; height: 17px; }
+.wx-drop { color: var(--running); }
+.wx-sunicon { color: var(--accent); }
+.weather-stat { display: inline-flex; align-items: center; gap: 6px; }
+.weather .weather-stats { display: flex; gap: 18px; font-size: 18px; }
+.weather-feels { display: flex; align-items: center; gap: 6px; }
+.weather .weather-sun { display: flex; gap: 16px; font-size: 16px; }
+
+/* Heating: the weather panel's shape. data-state colours the flame. */
+.heating {
+  padding: 20px 24px 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.heating-main { display: flex; align-items: flex-start; justify-content: space-between; }
+.heating-temp { font-size: 64px; font-weight: 200; line-height: 0.85; letter-spacing: -0.04em; }
+.heating-flame {
+  width: 34px;
+  height: 34px;
+  fill: none;
+  stroke: var(--faint);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.heating[data-state="heating"] .heating-flame { stroke: var(--accent); fill: var(--accent-bg); }
+.heating[data-state="idle"] .heating-flame { stroke: var(--muted); }
+.heating[data-state="offline"] .heating-action, .heating[data-state="offline"] .heating-temp { color: var(--faint); }
+.heating-status { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 16px; white-space: nowrap; }
+.heating-action { font-size: 18px; }
+.heating[data-state="heating"] .heating-action { color: var(--accent); }
+.heating-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 15px;
+}
+.heating-foot .weather-stat { gap: 8px; align-items: baseline; }
+
+/* Doors and windows open (2 × 1) */
+.contacts {
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+}
+.contact { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.contact + .contact { padding-left: 14px; border-left: 1px solid var(--border); }
+.contact-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--faint);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.contact-count { font-size: 36px; font-weight: 200; line-height: 1; color: var(--muted); }
+.contact-label { font-size: 10px; line-height: 1.3; letter-spacing: 0.04em; }
+.contacts[data-doors="open"] .contact-doors .contact-count,
+.contacts[data-windows="open"] .contact-windows .contact-count { color: var(--accent); }
+.contacts[data-doors="open"] .contact-doors .contact-icon,
+.contacts[data-windows="open"] .contact-windows .contact-icon { stroke: var(--accent); }
+
+/* News */
+.news {
+  padding: 18px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+}
+.news-list { display: flex; flex-direction: column; gap: 14px; }
+.news-item { display: flex; flex-direction: column; gap: 4px; }
+.news-item + .news-item { padding-top: 14px; border-top: 1px solid var(--border); }
+.news-time { font-size: 12px; color: var(--faint); }
+.news-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.news-item.has-summary .news-title { font-size: 19px; }
+.news-summary {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.news-empty { margin: 0; font-size: 17px; }
+
+/* Devices (2 × 6): status colours the icon */
+.devices {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+}
+/* Two columns; a hairline above every row but the first. */
+.device-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 20px;
+}
+.device { display: flex; align-items: center; gap: 12px; padding: 14px 0; }
+.device:nth-child(n + 3) { border-top: 1px solid var(--border); }
+.device:nth-child(-n + 2) { padding-top: 4px; }
+.device-icon {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: var(--faint);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.device-text { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+/* Long names ("Air conditioning 2nd floor") wrap to two lines. */
+.device-name {
+  font-size: 16px;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.device-status { font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.device-detail { font-size: 13px; }
+.device.is-running .device-icon { stroke: var(--running); }
+.device.is-running .device-status { color: var(--running); }
+.device.is-done .device-icon { stroke: var(--done); }
+.device.is-done .device-status { color: var(--done); }
+.device.is-alert .device-icon { stroke: var(--needs-you); }
+.device.is-alert .device-status { color: var(--needs-you); }
+.device.is-off .device-name, .device.is-offline .device-name { color: var(--muted); }
+.device.is-offline .device-status { color: var(--faint); }
+.devices-empty { margin: 0; font-size: 17px; }
+
+/* Next hours, at the foot of the weather panel */
+.weather-hourly { padding-top: 14px; border-top: 1px solid var(--border); }
+.hourly-row { display: flex; justify-content: space-between; }
+.hourly-cell { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.hourly-time { font-size: 12px; letter-spacing: 0.06em; color: var(--faint); }
+.hourly-cell:first-child .hourly-time { color: var(--accent); }
+.hourly-icon { width: 26px; height: 26px; color: var(--muted); stroke-width: 1.6; }
+.hourly-icon.wx-sun, .hourly-icon.wx-partly { color: var(--accent); }
+.hourly-icon.wx-rain, .hourly-icon.wx-snow, .hourly-icon.wx-thunder { color: var(--running); }
+.hourly-temp { font-size: 20px; line-height: 1; }
+.hourly-rain { font-size: 12px; color: var(--faint); }
+.hourly-cell.is-wet .hourly-rain { color: var(--running); }
+.hourly-empty { margin: 0; font-size: 15px; }
+
+/* Exchange rate (1 × 2) */
+.rate {
+  padding: 18px 16px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+.rate-main { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; }
+.rate-value { font-size: 28px; font-weight: 300; line-height: 1; letter-spacing: -0.02em; }
+.rate-change { font-size: 13px; color: var(--muted); }
+.rate-change.is-up { color: var(--done); }
+.rate-change.is-down { color: var(--needs-you); }
+.rate-credit { font-family: var(--mono); font-size: 10px; color: var(--faint); }
+.rate-empty { margin: auto 0; font-size: 15px; }
+.contacts[data-cameras="active"] .contact-cameras .contact-count { color: var(--done); }
+.contacts[data-cameras="active"] .contact-cameras .contact-icon { stroke: var(--done); }
+
+/* Family photo: fills the panel edge to edge */
+.photo { padding: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.photo-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-empty { margin: 0; padding: 24px; font-size: 16px; text-align: center; }
+
+/* Learn Dutch */
+.dutch {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow: hidden;
+}
+.dutch-word { display: flex; flex-direction: column; gap: 6px; }
+.dutch-term { font-size: 54px; font-weight: 300; line-height: 1; letter-spacing: -0.02em; color: var(--accent); }
+.dutch-say { font-size: 14px; color: var(--muted); }
+.dutch-meaning { margin: 6px 0 0; font-size: 19px; line-height: 1.35; }
+.dutch-example {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+/* Each Dutch word with its English under it, read left to right. */
+.dutch-gloss { display: flex; flex-wrap: wrap; column-gap: 11px; row-gap: 10px; }
+.dutch-pair { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.dutch-nl { font-size: 20px; line-height: 1.1; }
+.dutch-en { font-size: 12px; color: var(--faint); }
+.dutch-pair.is-focus .dutch-nl { color: var(--accent); }
+.dutch-pair.is-focus .dutch-en { color: var(--accent); opacity: 0.8; }
+.dutch-translation { margin: 0; font-size: 16px; line-height: 1.4; color: var(--muted); }

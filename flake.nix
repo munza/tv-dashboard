@@ -19,7 +19,7 @@
           pname = "tv-dashboard";
           version = "0.1.0";
           src = self;
-          npmDepsHash = "sha256-3m9whcMcIpcbcFSjtXIqetY0X1dbZGonIJ9Liykq8Pk=";
+          npmDepsHash = "sha256-zcIiAnIU8oKsfdZsFdAH7hug5XOiWOKwys0b1SsyBEE=";
           meta.mainProgram = "tv-dashboard";
         };
       });

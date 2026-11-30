@@ -13,10 +13,10 @@ export function Page({ children, version }: { children: Child; version: string }
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>Home</title>
-        <link rel="stylesheet" href="/assets/app.css" />
-        <script src="/assets/clock.js" defer></script>
-        <script src="/assets/tv.js" defer></script>
-        <script src="/assets/live.js" defer></script>
+        <link rel="stylesheet" href={`/assets/app.css?v=${version}`} />
+        <script src={`/assets/clock.js?v=${version}`} defer></script>
+        <script src={`/assets/tv.js?v=${version}`} defer></script>
+        <script src={`/assets/live.js?v=${version}`} defer></script>
       </head>
       <body>
         <main class="stage">{children}</main>

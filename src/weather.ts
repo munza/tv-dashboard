@@ -1,30 +1,37 @@
-// The weather summary, from Buienradar's free feeds (the Netherlands only;
-// free to use with credit to buienradar.nl, which the panel shows):
-//   data.buienradar.nl/2.0/feed/json    stations, sunrise/sunset, 5-day forecast (every 10 min)
+// The weather summary. Free sources, each credited on the panel:
+//   data.buienradar.nl/2.0/feed/json       stations, sunrise/sunset, 5-day forecast (the Netherlands; every 10 min)
 //   gpsgadget.buienradar.nl/data/raintext  rain for one spot, 5-minute steps for 2 hours
-// Fetched every 5 minutes; when what the panel shows changes, the new text is
-// pushed to the page over /events, which updates it in place.
+//   api.open-meteo.com                     hourly forecast, for what's coming after that (CC BY 4.0)
+// Fetched every 5 minutes (Open-Meteo every 15); when what the panel shows
+// changes, the new text is pushed to the page over /events, which updates it
+// in place.
 import { getConfig, type Weather } from "./config.js";
-import { broadcast, onConnect } from "./live.js";
+import { broadcast, onConnect, poll } from "./live.js";
+import { parseRaintext, summary, type Hour, type RainStep } from "./summary.js";
+import { zonedTime } from "./time.js";
 
 export type WeatherParts = {
   temp: string; // "6°"
+  feels: string; // "Feels like 2°"
   condition: string; // "Cloudy"
-  hilo: string; // "H 8°  L 2°"
-  feels: string; // "Feels 2°"
+  "@kind": string; // which icon: sun, moon, partly, cloud, fog, rain, thunder, snow (sets data-kind)
+  high: string; // "8°"
+  low: string; // "2°"
   rain: string; // "30%", today's chance
-  nowcast: string; // "Dry for 2 h", "Rain from 18:40"
+  summary: string; // "Rain expected in 5 minutes."
   sunrise: string; // "08:23"
   sunset: string; // "16:28"
 };
 
 const EMPTY: WeatherParts = {
   temp: "–°",
-  condition: "",
-  hilo: "",
   feels: "",
+  condition: "",
+  "@kind": "",
+  high: "–",
+  low: "–",
   rain: "–",
-  nowcast: "",
+  summary: "",
   sunrise: "––:––",
   sunset: "––:––",
 };
@@ -67,6 +74,19 @@ const CONDITIONS: Record<string, string> = {
   w: "Sleet",
 };
 
+// The panel's icon for a condition.
+function iconKind(condition: string): string {
+  const c = condition.toLowerCase();
+  if (c === "sunny") return "sun";
+  if (c === "clear") return "moon";
+  if (c.includes("partly")) return "partly";
+  if (c.includes("thunder")) return "thunder";
+  if (c.includes("snow") || c.includes("sleet")) return "snow";
+  if (c.includes("rain") || c.includes("drizzle")) return "rain";
+  if (c.includes("fog")) return "fog";
+  return c ? "cloud" : "";
+}
+
 function condition(iconurl: string | undefined): string {
   const code = iconurl?.match(/\/([a-z]+)\.png$/i)?.[1]?.toLowerCase() ?? "";
   if (code === "aa") return "Clear";
@@ -89,38 +109,37 @@ function nearest(stations: Station[], { lat, lon }: Weather): Station | undefine
 
 const hhmm = (iso: string) => iso.slice(11, 16); // the feed's times are already Dutch local time
 
-// Each raintext line is "value|HH:MM"; mm/h = 10^((value - 109) / 32), so
-// 77 is about 0.1 mm/h, the least worth mentioning.
-function nowcast(text: string): string {
-  const steps = text
-    .trim()
-    .split(/\r?\n/)
-    .map((line) => line.split("|"))
-    .filter((p) => p.length === 2)
-    .map(([v, time]) => ({ wet: Number(v) >= 77, time: time!.trim() }));
-  if (steps.length === 0) return "";
-  const firstWet = steps.findIndex((s) => s.wet);
-  if (firstWet === -1) return "Dry for 2 h";
-  if (firstWet > 0) return `Rain from ${steps[firstWet]!.time}`;
-  const firstDry = steps.findIndex((s) => !s.wet);
-  return firstDry === -1 ? "Rain for 2 h" : `Rain until ${steps[firstDry]!.time}`;
-}
-
 async function get(url: string): Promise<Response> {
   const res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   return res;
 }
 
+// Open-Meteo's hours change slowly; fetched at most every 15 minutes.
+let hourly: { key: string; at: number; hours: Hour[] } | undefined;
+async function hours(place: Weather): Promise<Hour[]> {
+  const key = JSON.stringify(place);
+  if (hourly?.key === key && Date.now() - hourly.at < 15 * 60_000) return hourly.hours;
+  const url =
+    `https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}` +
+    `&hourly=weather_code&forecast_hours=24&timezone=Europe%2FAmsterdam`;
+  const data = (await (await get(url)).json()) as { hourly: { time: string[]; weather_code: number[] } };
+  const list = data.hourly.time.map((time, i) => ({ time, code: data.hourly.weather_code[i] ?? 0 }));
+  hourly = { key, at: Date.now(), hours: list };
+  return list;
+}
+
 async function refresh() {
   const place = getConfig().weather;
   if (!place) return;
-  const [feed, rain] = await Promise.allSettled([
+  const [feed, rain, ahead] = await Promise.allSettled([
     get("https://data.buienradar.nl/2.0/feed/json").then((r) => r.json() as Promise<Feed>),
     get(`https://gpsgadget.buienradar.nl/data/raintext?lat=${place.lat}&lon=${place.lon}`).then((r) => r.text()),
+    hours(place),
   ]);
-  if (feed.status === "rejected") console.error(`weather: ${(feed.reason as Error).message}`);
-  if (rain.status === "rejected") console.error(`weather: ${(rain.reason as Error).message}`);
+  for (const r of [feed, rain, ahead]) {
+    if (r.status === "rejected") console.error(`weather: ${(r.reason as Error).message}`);
+  }
 
   const key = JSON.stringify(place);
   const next = { ...(partsFor === key ? parts : EMPTY) }; // a failed fetch keeps what was there
@@ -130,16 +149,25 @@ async function refresh() {
     if (station) {
       next.temp = `${Math.round(station.temperature!)}°`;
       next.condition = condition(station.iconurl);
-      next.feels = typeof station.feeltemperature === "number" ? `Feels ${Math.round(station.feeltemperature)}°` : "";
+      next["@kind"] = iconKind(next.condition);
+      next.feels =
+        typeof station.feeltemperature === "number" ? `Feels like ${Math.round(station.feeltemperature)}°` : "";
     }
     if (today) {
-      next.hilo = `H ${today.maxtemperature}°  L ${today.mintemperature}°`;
+      next.high = `${today.maxtemperature}°`;
+      next.low = `${today.mintemperature}°`;
       next.rain = `${today.rainChance}%`;
     }
     next.sunrise = hhmm(feed.value.actual.sunrise);
     next.sunset = hhmm(feed.value.actual.sunset);
   }
-  if (rain.status === "fulfilled") next.nowcast = nowcast(rain.value);
+  if (rain.status === "fulfilled" || ahead.status === "fulfilled") {
+    const steps: RainStep[] = rain.status === "fulfilled" ? parseRaintext(rain.value) : [];
+    const list: Hour[] = ahead.status === "fulfilled" ? ahead.value : [];
+    const now = zonedTime(new Date(), "Europe/Amsterdam");
+    const [h, m] = now.time.split(":").map(Number) as [number, number];
+    next.summary = summary(steps, list, { h, m }, now.ymd);
+  }
 
   partsFor = key;
   if (JSON.stringify(next) !== JSON.stringify(parts)) {
@@ -157,6 +185,5 @@ function run() {
 
 export function startWeather() {
   onConnect(() => (parts === EMPTY ? undefined : { event: "parts", data: { target: "weather", parts } }));
-  run();
-  setInterval(run, 5 * 60_000);
+  poll(run, 5 * 60_000);
 }

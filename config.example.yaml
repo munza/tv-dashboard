@@ -7,10 +7,12 @@ clock:
   local:
     label: London
     timeZone: Europe/London
-  # The small second time zone under it.
+  # The smaller zones under it: one, or a list.
   secondary:
-    label: Tokyo
-    timeZone: Asia/Tokyo
+    - label: Tokyo
+      timeZone: Asia/Tokyo
+    - label: New York
+      timeZone: America/New_York
 
 # The weather summary, from Buienradar (the Netherlands only): current
 # conditions from the nearest weather station, the 2-hour rain forecast for
@@ -20,3 +22,88 @@ weather:
   label: Utrecht
   lat: 52.09
   lon: 5.12
+
+# Bus, tram and metro stops (the Netherlands), from OVapi: the next departure
+# for each stop code, usually one code per direction. Find codes at
+# http://v0.ovapi.nl/tpc/<code>, which gives a code's name and departures.
+# Up to two stops are shown, beside the weather.
+transit:
+  - label: Utrecht Neude
+    stops:
+      - "50000360"
+      - "50003360"
+
+# The next train each way at one station, from NS (free key: apiportal.ns.nl,
+# subscribe to "Ns-App"). station is NS's station code, e.g. UT for Utrecht
+# Centraal. The key is personal: keep this file out of git.
+# trains:
+#   label: Utrecht Centraal
+#   station: UT
+#   key: your-ns-key
+
+# A calendar beside the departures: today, then the next two days with
+# events. url is a private iCal link (Google Calendar: Settings → the
+# calendar → "Secret address in iCal format"; webcal:// links work too).
+# It's a secret: keep this file out of git.
+# calendar:
+#   url: https://calendar.google.com/calendar/ical/.../private-.../basic.ics
+
+# The next three bin collections, from the municipality's collection
+# calendar (the "Opzet" platform: afvalkalender.purmerend.nl,
+# inzamelkalender.hvcgroep.nl, inzamelkalender.gad.nl, …). The address is
+# personal: keep this file out of git.
+# bins:
+#   url: https://afvalkalender.purmerend.nl
+#   postcode: 1441DM
+#   number: 42
+
+# Prayer times as a mosque publishes them on Mawaqit: its page name from
+# https://mawaqit.net/en/m/<name>. Also served as /prayer.json for Home
+# Assistant.
+# prayer:
+#   mawaqit: some-mosque-page
+
+# The heating, from a Home Assistant thermostat. entity: its climate.* id;
+# token: a long-lived access token (Home Assistant → Profile → Security). The
+# token is personal: keep this file out of git. "heating: {}" shows the panel
+# as not connected yet.
+# heating:
+#   label: Living room
+#   entity: climate.living_room
+#   token: your-long-lived-token
+
+# The Home Assistant connection the heating and doors/windows panels share.
+# token: a long-lived access token (Profile → Security). Personal: keep this
+# file out of git.
+# homeassistant:
+#   url: http://127.0.0.1:8123
+#   token: your-long-lived-token
+
+# How many doors and windows are open, from Home Assistant's door and window
+# sensors. "contacts: {}" shows it; exclude leaves sensors out.
+# contacts:
+#   exclude: [binary_sensor.shed_door]
+
+# Dutch news from NOS, translated to English by DeepL. deepl: a DeepL API key
+# (free tier at deepl.com/pro-api is plenty). Personal: keep this file out of
+# git.
+# news:
+#   deepl: your-deepl-key:fx
+
+# Household appliances from Home Assistant. kind picks the icon (washer,
+# dryer, dishwasher, ac, fan, fridge, freezer, oven, vacuum); state, remaining and
+# temperature are entity ids. A device without entities shows as not
+# connected.
+# devices:
+#   - { name: Washing machine, kind: washer, state: sensor.washer_operation_state, remaining: sensor.washer_remaining_time }
+#   - { name: Fridge, kind: fridge, state: binary_sensor.fridge_door, temperature: sensor.fridge_temperature }
+
+# An exchange rate: 1 from in to (default EUR in BDT), from open.er-api.com.
+# rate: { from: EUR, to: BDT }
+
+# Family photos: a folder of JPEG/PNG/WebP pictures on this machine; one is
+# shown at random and changes every `minutes`. They never leave the machine.
+# photos: { dir: /srv/family-photos, minutes: 10 }
+
+# A Dutch word to learn, in place of the news (a demo lesson for now).
+# dutch: {}

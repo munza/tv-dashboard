@@ -40,9 +40,19 @@ const encode = (event: string, data: unknown) => ({ event, data: typeof data ===
 
 // Sent to each page as it connects, after the version, so a page that missed
 // a push (rendered before the first fetch finished) still gets current values.
-const snapshots: (() => { event: string; data: unknown } | undefined)[] = [];
-export function onConnect(snapshot: () => { event: string; data: unknown } | undefined) {
+type Snapshot = { event: string; data: unknown };
+const snapshots: (() => Snapshot | Snapshot[] | undefined)[] = [];
+export function onConnect(snapshot: () => Snapshot | Snapshot[] | undefined) {
   snapshots.push(snapshot);
+}
+
+// Repeating fetches run only while a page is connected: when the TV is off,
+// nothing asks NS, OVapi or Buienradar. The first page to connect starts
+// them straight away.
+const pollers: (() => void)[] = [];
+export function poll(fn: () => void, everyMs: number) {
+  pollers.push(fn);
+  setInterval(() => clients.size > 0 && fn(), everyMs);
 }
 
 export function broadcast(event: string, data: unknown) {
@@ -80,14 +90,14 @@ export function startLive(root: string, codeDir: string) {
 export function events(c: Context) {
   return streamSSE(c, async (stream) => {
     clients.add(stream);
+    if (clients.size === 1) for (const fn of pollers) fn();
     // A ping keeps idle connections from being dropped by the network, and
     // lets the server notice a TV that went away.
     const ping = setInterval(() => stream.writeSSE({ event: "ping", data: "" }).catch(() => {}), 30_000);
     const closed = new Promise<void>((resolve) => stream.onAbort(resolve));
     await stream.writeSSE({ event: "version", data: version, retry: 3000 });
     for (const snapshot of snapshots) {
-      const s = snapshot();
-      if (s) await stream.writeSSE(encode(s.event, s.data));
+      for (const s of [snapshot() ?? []].flat()) await stream.writeSSE(encode(s.event, s.data));
     }
     await closed;
     clearInterval(ping);
