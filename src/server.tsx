@@ -2,9 +2,10 @@
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
-import { dirname, join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { getConfig, setRoot } from "./config.js";
+import { currentVersion, events, startLive } from "./live.js";
 import { Clock } from "./views/Clock.js";
 import { Page } from "./views/Page.js";
 
@@ -13,17 +14,19 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const fromCwd = (path: string) => relative(process.cwd(), join(root, path));
 setRoot(root);
 getConfig(); // fail at start on a broken config, not on the first request
+startLive(root, basename(dirname(fileURLToPath(import.meta.url))));
 
 const app = new Hono();
 
 app.get("/", (c) =>
   c.html(
-    <Page>
+    <Page version={currentVersion()}>
       <Clock now={new Date()} config={getConfig()} />
     </Page>,
   ),
 );
 
+app.get("/events", events);
 app.get("/health", (c) => c.text("ok"));
 
 app.use("/assets/*", serveStatic({ root: fromCwd("public"), rewriteRequestPath: (p) => p.replace(/^\/assets/, "") }));

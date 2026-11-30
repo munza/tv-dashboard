@@ -30,7 +30,23 @@ After changing dependencies, update `npmDepsHash` in `flake.nix` (build once, co
 - `src/server.tsx`: routes, static files, fonts.
 - `src/views/`: server-rendered components (Hono JSX).
 - `src/config.ts`: loads and checks the YAML settings.
+- `src/live.ts` and `public/live.js`: one Server-Sent Events connection (`/events`) that pushes changes to the page. The page reloads when the server's version (a hash of the code, assets and settings) differs from the one it was rendered with, so a deploy or a settings edit shows up on the TV within seconds; a restart with nothing changed doesn't reload. Widgets can push their own events with `broadcast("name", data)` and listen with `live.on("name", fn)`.
 - `public/`: CSS (Hybrid design tokens) and the small client script that keeps the clock ticking and scales the 1920×1080 stage to the screen.
+
+## TV app (IPK)
+
+`tv-app/` is the thin webOS app: a full-screen iframe of the dashboard, an offline screen that retries, and `bridge.js`, which runs a fixed list of TV actions (`launch`, `input`, `toast`, `apps`, `exit`) for messages from the dashboard's own origin. The dashboard calls them through `public/tv.js` (`tv.launch("netflix")`, …), which does nothing outside the app.
+
+Install once with the TV in Developer Mode:
+
+```sh
+npm run tv:setup                           # add the TV as device "tv" (IP, port 9922, user prisoner)
+npx -p @webos-tools/cli@3.2.6 ares-novacom --device tv --getkey   # passphrase from the Developer Mode app
+npm run ipk -- http://<homelab-ip>:8090    # the URL isn't in the repo
+npm run tv:install && npm run tv:launch
+```
+
+Rebuild the IPK only when `tv-app/` changes; the UI itself updates on the server. `toast` and `apps` use webOS APIs LG doesn't document for third-party apps, so they may be refused; the bridge returns the error.
 
 ## Design system
 

@@ -15,7 +15,7 @@ export function setRoot(dir: string) {
   root = dir;
 }
 
-function configPath(): string {
+export function configPath(): string {
   const candidates = [process.env.TV_DASHBOARD_CONFIG, join(root, "config.yaml")].filter(Boolean) as string[];
   for (const path of candidates) {
     try {
