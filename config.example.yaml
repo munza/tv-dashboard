@@ -11,3 +11,12 @@ clock:
   secondary:
     label: Tokyo
     timeZone: Asia/Tokyo
+
+# The weather summary, from Buienradar (the Netherlands only): current
+# conditions from the nearest weather station, the 2-hour rain forecast for
+# this exact spot, today's chance of rain, sunrise and sunset. Leave it out
+# to hide the panel.
+weather:
+  label: Utrecht
+  lat: 52.09
+  lon: 5.12

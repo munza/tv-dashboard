@@ -14,13 +14,13 @@
 }
 
 :root {
-  --bg: #121314;
-  --surface: #1a1b1d;
-  --raised: #212225;
-  --border: #2c2e31;
-  --text: #ededec;
-  --muted: #a1a1a0;
-  --faint: #6f7072;
+  --bg: #0b0c0d;
+  --surface: #121315;
+  --raised: #18191b;
+  --border: #232528;
+  --text: #d4d4d2;
+  --muted: #929291;
+  --faint: #646567;
   --accent: #e6c58f;
   --accent-bg: #2a2620;
   --needs-you: #ef7b6b;
@@ -57,6 +57,18 @@ html, body {
   transform: scale(var(--scale, 1));
 }
 
+/* 12 columns × 8 rows; with the stage padding each cell is about
+   125 × 100 px. Widgets fill the cells they span (views/Grid.tsx). */
+.grid {
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  gap: 24px;
+}
+.cell { min-width: 0; min-height: 0; display: flex; }
+.cell > * { flex: 1; }
+
 .panel {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -83,9 +95,7 @@ html, body {
 
 /* Clock */
 .clock {
-  width: 600px;
-  height: 262px;
-  padding: 26px 32px 24px;
+  padding: 22px 24px 20px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -98,7 +108,7 @@ html, body {
   letter-spacing: 0.06em;
 }
 .clock-time {
-  font-size: 120px;
+  font-size: 108px;
   font-weight: 200;
   line-height: 0.85;
   letter-spacing: -0.05em;
@@ -106,12 +116,59 @@ html, body {
 .clock-foot {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding-top: 14px;
+  gap: 12px;
+  padding-top: 12px;
   border-top: 1px solid var(--border);
 }
 .clock-time2 {
   font-family: var(--mono);
-  font-size: 24px;
+  font-size: 22px;
 }
 .clock-offset { margin-left: auto; }
+
+.mono { font-family: var(--mono); }
+
+/* Weather summary */
+.weather {
+  padding: 22px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.weather-head {
+  display: flex;
+  justify-content: space-between;
+}
+.weather-main {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.weather-temp {
+  font-size: 108px;
+  font-weight: 200;
+  line-height: 0.85;
+  letter-spacing: -0.05em;
+}
+.weather-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 16px;
+  min-width: 0;
+}
+.weather-condition {
+  font-size: 22px;
+  color: var(--text);
+}
+.weather-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 18px;
+  white-space: nowrap;
+}
+.weather-sun { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+.weather-side .mono { white-space: pre; }

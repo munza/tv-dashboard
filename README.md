@@ -31,6 +31,8 @@ After changing dependencies, update `npmDepsHash` in `flake.nix` (build once, co
 - `src/views/`: server-rendered components (Hono JSX).
 - `src/config.ts`: loads and checks the YAML settings.
 - `src/live.ts` and `public/live.js`: one Server-Sent Events connection (`/events`) that pushes changes to the page. The page reloads when the server's version (a hash of the code, assets and settings) differs from the one it was rendered with, so a deploy or a settings edit shows up on the TV within seconds; a restart with nothing changed doesn't reload. Widgets can push their own events with `broadcast("name", data)` and listen with `live.on("name", fn)`.
+- `src/weather.ts`: the weather summary from Buienradar's free feeds (credit to buienradar.nl required, shown on the panel), fetched every 5 minutes and pushed in place. Set `weather` in the config to show it.
+- `src/views/Grid.tsx`: the 12 × 8 grid; each widget is a `Cell` with a start column and row and a size.
 - `public/`: CSS (Hybrid design tokens) and the small client script that keeps the clock ticking and scales the 1920×1080 stage to the screen.
 
 ## TV app (IPK)

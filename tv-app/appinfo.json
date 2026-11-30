@@ -7,7 +7,7 @@
   "title": "Dashboard",
   "icon": "icon.png",
   "largeIcon": "largeIcon.png",
-  "bgColor": "#121314",
+  "bgColor": "#0b0c0d",
   "resolution": "1920x1080",
   "disableBackHistoryAPI": true,
   "requiredACG": [

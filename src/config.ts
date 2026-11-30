@@ -6,7 +6,8 @@ import { join } from "node:path";
 import { parse } from "yaml";
 
 export type Zone = { label: string; timeZone: string };
-export type Config = { clock: { local: Zone; secondary: Zone } };
+export type Weather = { label: string; lat: number; lon: number };
+export type Config = { clock: { local: Zone; secondary: Zone }; weather?: Weather };
 
 let root = ".";
 let cached: { path: string; mtime: number; config: Config } | undefined;
@@ -35,9 +36,21 @@ function zone(value: unknown, where: string): Zone {
   return { label: z.label, timeZone: z.timeZone };
 }
 
+function weather(value: unknown): Weather | undefined {
+  if (value === undefined) return undefined;
+  const w = value as Partial<Weather>;
+  if (typeof w.label !== "string" || typeof w.lat !== "number" || typeof w.lon !== "number") {
+    throw new Error("weather needs a label, lat and lon");
+  }
+  return { label: w.label, lat: w.lat, lon: w.lon };
+}
+
 function validate(raw: unknown): Config {
-  const clock = (raw as { clock?: Record<string, unknown> })?.clock;
-  return { clock: { local: zone(clock?.local, "clock.local"), secondary: zone(clock?.secondary, "clock.secondary") } };
+  const r = raw as { clock?: Record<string, unknown>; weather?: unknown };
+  return {
+    clock: { local: zone(r?.clock?.local, "clock.local"), secondary: zone(r?.clock?.secondary, "clock.secondary") },
+    weather: weather(r?.weather),
+  };
 }
 
 // The current settings, re-read when the file changes. A broken edit keeps

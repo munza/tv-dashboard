@@ -25,6 +25,17 @@
     source.addEventListener("version", function (e) {
       if (e.data && e.data !== rendered) location.reload();
     });
+    // New text for a widget: { target, parts: { name: text } } fills its
+    // [data-part] elements in place.
+    source.addEventListener("parts", function (e) {
+      var msg = JSON.parse(e.data);
+      var root = document.querySelector('[data-widget="' + msg.target + '"]');
+      if (!root) return;
+      Object.keys(msg.parts).forEach(function (name) {
+        var el = root.querySelector('[data-part="' + name + '"]');
+        if (el) el.textContent = msg.parts[name];
+      });
+    });
     Object.keys(handlers).forEach(function (event) { source.addEventListener(event, dispatch); });
     // The browser retries on its own after a dropped connection; this covers
     // the case where it gives up (an error response instead of a refusal).

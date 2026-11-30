@@ -36,8 +36,17 @@ export function currentVersion(): string {
   return version;
 }
 
+const encode = (event: string, data: unknown) => ({ event, data: typeof data === "string" ? data : JSON.stringify(data) });
+
+// Sent to each page as it connects, after the version, so a page that missed
+// a push (rendered before the first fetch finished) still gets current values.
+const snapshots: (() => { event: string; data: unknown } | undefined)[] = [];
+export function onConnect(snapshot: () => { event: string; data: unknown } | undefined) {
+  snapshots.push(snapshot);
+}
+
 export function broadcast(event: string, data: unknown) {
-  const message = { event, data: typeof data === "string" ? data : JSON.stringify(data) };
+  const message = encode(event, data);
   for (const client of clients) client.writeSSE(message).catch(() => clients.delete(client));
 }
 
@@ -76,6 +85,10 @@ export function events(c: Context) {
     const ping = setInterval(() => stream.writeSSE({ event: "ping", data: "" }).catch(() => {}), 30_000);
     const closed = new Promise<void>((resolve) => stream.onAbort(resolve));
     await stream.writeSSE({ event: "version", data: version, retry: 3000 });
+    for (const snapshot of snapshots) {
+      const s = snapshot();
+      if (s) await stream.writeSSE(encode(s.event, s.data));
+    }
     await closed;
     clearInterval(ping);
     clients.delete(stream);
