@@ -34,7 +34,7 @@ import { rate, startRate } from "./rate.js";
 import { Rate, RateBody } from "./views/Rate.js";
 import { photo, photoFile, startPhotos } from "./photos.js";
 import { Photo, PhotoBody } from "./views/Photo.js";
-import { lesson } from "./dutch.js";
+import { lesson, startDutch } from "./dutch.js";
 import { Dutch, DutchBody } from "./views/Dutch.js";
 import { createReadStream } from "node:fs";
 import { Readable } from "node:stream";
@@ -58,6 +58,7 @@ startRate(async (data) => String(await (<RateBody data={data} />)));
 startHourly(async (hours) => String(await (<HourlyBody hours={hours} />)));
 startDevices(async (rows) => String(await (<DevicesBody rows={rows} />)));
 startNews(async (state) => String(await (<NewsBody state={state} now={Date.now()} />)));
+startDutch(async (l) => String(await (<DutchBody lesson={l} />)));
 startPrayer(async (data) => String(await (<PrayerBody data={data} now={Date.now()} />)));
 const routeName = () => {
   const label = getConfig().trains?.routeLabel;

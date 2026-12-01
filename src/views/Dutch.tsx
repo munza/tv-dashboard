@@ -16,7 +16,7 @@ export function DutchBody({ lesson }: { lesson: Lesson }) {
     <>
       <header class="weather-head">
         <span class="label">LEARN DUTCH</span>
-        <span class="weather-credit">{lesson.demo ? "demo lesson" : "word of the day"}</span>
+        <span class="weather-credit">{lesson.demo ? "demo lesson" : `word of the day · ${lesson.level ?? "A2"}`}</span>
       </header>
       <div class="dutch-word">
         <span class="dutch-term">{lesson.word}</span>

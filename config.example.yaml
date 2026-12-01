@@ -105,5 +105,8 @@ transit:
 # shown at random and changes every `minutes`. They never leave the machine.
 # photos: { dir: /srv/family-photos, minutes: 10 }
 
-# A Dutch word to learn, in place of the news (a demo lesson for now).
-# dutch: {}
+# A Dutch word to learn each day, in place of the news, written by AI through
+# OpenRouter (openrouter.ai → Keys; free models, one request a day). level:
+# CEFR, default A2. models: OpenRouter model ids to try in order (optional).
+# Without a key, a demo lesson shows.
+# dutch: { openrouter: sk-or-v1-…, level: A2 }

@@ -28,8 +28,10 @@ export type News = { deepl?: string };
 // An appliance from Home Assistant: kind picks the icon (washer, dryer,
 // dishwasher, ac, fan, fridge, freezer, oven, vacuum); state, remaining and
 // temperature are entity ids (all optional until it's in Home Assistant).
-// The learn-Dutch panel (a demo lesson for now).
-export type DutchLessons = Record<string, never>;
+// The learn-Dutch panel: a word a day written by AI through OpenRouter.
+// openrouter: an API key (without one, a demo lesson shows); level: CEFR
+// (default A2); models: OpenRouter model ids to try in order.
+export type DutchLessons = { openrouter?: string; level?: string; models?: string[] };
 // Family photos: a folder of JPEG/PNG/WebP files on this machine, one shown
 // at random, changing every minutes (default 10).
 export type Photos = { dir: string; minutes?: number };
@@ -189,7 +191,7 @@ function validate(raw: unknown): Config {
     devices?: unknown;
     rate?: { from?: unknown; to?: unknown } | null;
     photos?: { dir?: unknown; minutes?: unknown } | null;
-    dutch?: unknown;
+    dutch?: { openrouter?: unknown; level?: unknown; models?: unknown } | null;
   };
   return {
     clock: {
@@ -223,7 +225,14 @@ function validate(raw: unknown): Config {
             to: typeof r.rate?.to === "string" ? r.rate.to.toUpperCase() : undefined,
           },
     photos: photos(r?.photos),
-    dutch: r?.dutch === undefined ? undefined : {},
+    dutch:
+      r?.dutch === undefined
+        ? undefined
+        : {
+            openrouter: typeof r.dutch?.openrouter === "string" ? r.dutch.openrouter : undefined,
+            level: typeof r.dutch?.level === "string" ? r.dutch.level : undefined,
+            models: strings(r.dutch?.models),
+          },
   };
 }
 
